@@ -1,6 +1,7 @@
 /target
 /worker/assets/applydjinn-data.json
 /worker/build
+/worker/.wrangler
 *.wvix
 !/worker/assets/applydjinn.wvix
 .DS_Store
