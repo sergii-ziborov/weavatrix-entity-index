@@ -1,0 +1,32 @@
+[package]
+name = "weavatrix-entity-index"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+description = "Compiled typed entity index with adaptive postings and deterministic snapshots"
+repository = "https://github.com/sergii-ziborov/weavatrix-entity-index"
+readme = "README.md"
+keywords = ["entity-index", "postings", "graph", "search", "wasm"]
+categories = ["data-structures", "database-implementations", "web-programming"]
+
+[features]
+default = []
+graph = ["dep:weavatrix-graph"]
+
+[dependencies]
+bincode = "1.3.3"
+crc32fast = "1.4.2"
+fst = "0.4.7"
+roaring = { version = "0.11.2", features = ["serde"] }
+serde = { version = "1.0.219", features = ["derive"] }
+thiserror = "2.0.12"
+weavatrix-graph = { version = "0.6.3", optional = true }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+all = "warn"
+pedantic = "warn"
