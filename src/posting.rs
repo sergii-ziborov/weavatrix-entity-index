@@ -149,4 +149,24 @@ impl PostingList {
             .collect();
         Self::from_sorted(values, entity_count)
     }
+
+    /// Unions two postings sets and adaptively encodes the result.
+    #[must_use]
+    pub fn union(&self, other: &Self, entity_count: u32) -> Self {
+        if self.is_empty() {
+            return other.clone();
+        }
+        if other.is_empty() {
+            return self.clone();
+        }
+        let mut values = self
+            .ids()
+            .into_iter()
+            .map(EntityId::get)
+            .collect::<Vec<_>>();
+        values.extend(other.ids().into_iter().map(EntityId::get));
+        values.sort_unstable();
+        values.dedup();
+        Self::from_sorted(values, entity_count)
+    }
 }

@@ -239,6 +239,47 @@ impl EntityIndex {
             })
     }
 
+    /// Unions values inside each group and intersects the groups rarest-first.
+    ///
+    /// This models common catalog semantics such as `(Tel Aviv OR Haifa) AND
+    /// (Rust OR rust-lang)`. A group whose values are all absent makes the
+    /// complete query empty.
+    #[must_use]
+    pub fn query_groups<N, V, I, J>(&self, groups: I) -> PostingList
+    where
+        N: AsRef<str>,
+        V: AsRef<str>,
+        I: IntoIterator<Item = (N, J)>,
+        J: IntoIterator<Item = V>,
+    {
+        let mut postings = Vec::new();
+        for (namespace, values) in groups {
+            let mut group = PostingList::Sparse(Vec::new());
+            for value in values {
+                if let Some(posting) = self.posting(namespace.as_ref(), value.as_ref()) {
+                    group = group.union(posting, self.entity_count);
+                }
+            }
+            if group.is_empty() {
+                return group;
+            }
+            postings.push(group);
+        }
+        postings.sort_by_key(PostingList::len);
+        let Some(first) = postings.first() else {
+            return PostingList::from_ids(
+                (0..self.entity_count).map(EntityId::new),
+                self.entity_count,
+            );
+        };
+        postings
+            .iter()
+            .skip(1)
+            .fold(first.clone(), |current, next| {
+                current.intersect(next, self.entity_count)
+            })
+    }
+
     /// Encodes a deterministic checksummed `.wvix` snapshot.
     ///
     /// # Errors

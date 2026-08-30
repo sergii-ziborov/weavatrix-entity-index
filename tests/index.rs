@@ -67,6 +67,28 @@ fn selects_sparse_roaring_and_dense_encodings() {
 }
 
 #[test]
+fn unions_values_inside_groups_before_intersection() {
+    let index = fixture();
+    let result = index.query_groups([("technology", ["Rust", "PostgreSQL"].as_slice())]);
+    assert_eq!(
+        result.ids(),
+        vec![EntityId::new(1), EntityId::new(2), EntityId::new(3)]
+    );
+
+    let narrowed = index.query_groups([
+        ("technology", ["Rust", "PostgreSQL"].as_slice()),
+        ("city", ["Tel Aviv"].as_slice()),
+    ]);
+    assert_eq!(narrowed.ids(), vec![EntityId::new(2)]);
+
+    let missing = index.query_groups([
+        ("technology", ["Rust"].as_slice()),
+        ("city", ["Haifa"].as_slice()),
+    ]);
+    assert!(missing.is_empty());
+}
+
+#[test]
 fn snapshots_are_deterministic_and_checksummed() {
     let snapshot = fixture().to_snapshot().unwrap();
     assert_eq!(snapshot, fixture().to_snapshot().unwrap());

@@ -62,5 +62,17 @@ cargo fmt --check
 cargo run --example applydjinn
 ```
 
-Licensed under Apache-2.0.
+## ApplyDjinn edge worker
 
+The `worker` crate is a private Cloudflare service-binding target. It embeds a
+compiled production snapshot and returns candidate vacancy IDs from Rust/Wasm;
+ApplyDjinn still applies its D1 predicates before returning rows.
+
+```bash
+node scripts/export-applydjinn-snapshot.mjs
+cargo run --bin compile_snapshot -- \
+  worker/assets/applydjinn-data.json worker/assets/applydjinn.wvix
+cd worker && worker-build --release
+```
+
+Licensed under Apache-2.0.
