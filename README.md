@@ -16,7 +16,9 @@ topology, evidence, and algorithms; this crate owns fast candidate generation.
 - adaptive sparse, Roaring, and dense postings;
 - rarest-first intersection planning;
 - immutable `.wvix` snapshots with a versioned header and CRC32 checksum;
-- optional `weavatrix-graph` dependency boundary (`graph` feature).
+- optional `weavatrix-graph` dependency boundary (`graph` feature);
+- a compact Rust `weavatrix-graph` CSR technology topology with weighted
+  co-occurrence traversal at the Worker's private `/related` endpoint.
 
 ```rust
 use weavatrix_entity_index::{EntityId, EntityIndexBuilder};
@@ -37,7 +39,8 @@ let candidates = index.query([
 ```
 
 The caller hydrates only `candidates.ids()` from D1/PostgreSQL and applies
-freshness, user-match, and business ranking afterwards.
+user-match and business ranking afterwards. Status and market freshness are
+compiled facets, while mutable rows after the snapshot are checked in D1.
 
 ## Architecture
 
@@ -64,9 +67,10 @@ cargo run --example applydjinn
 
 ## ApplyDjinn edge worker
 
-The `worker` crate is a private Cloudflare service-binding target. It embeds a
-compiled production snapshot and returns candidate vacancy IDs from Rust/Wasm;
-ApplyDjinn still applies its D1 predicates before returning rows.
+The `worker` crate is a private Cloudflare service-binding target. It embeds
+compiled production snapshots. `/query` returns candidate vacancy IDs through
+postings algebra; `/related` traverses the real Rust `weavatrix-graph`
+technology topology. `ApplyDjinn` still hydrates current vacancy rows from D1.
 
 ```bash
 node scripts/export-applydjinn-snapshot.mjs

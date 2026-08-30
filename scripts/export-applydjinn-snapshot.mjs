@@ -39,7 +39,9 @@ if (!metadata || !Number.isInteger(metadata.maxVacancyId)) {
 
 const vacancies = new Map();
 function addFacet(vacancyId, namespace, value) {
-  if (!Number.isInteger(vacancyId) || !value) return;
+  // Scrapers keep writing while this export runs. Metadata defines the
+  // immutable cut; ignore newer IDs returned by the final BETWEEN page.
+  if (!Number.isInteger(vacancyId) || vacancyId > metadata.maxVacancyId || !value) return;
   let vacancy = vacancies.get(vacancyId);
   if (!vacancy) {
     vacancy = { id: vacancyId, facets: [] };
@@ -50,7 +52,14 @@ function addFacet(vacancyId, namespace, value) {
 
 for (let start = 0; start <= metadata.maxVacancyId; start += pageSize) {
   const end = start + pageSize - 1;
-  const [locations, skills, skillAliases] = query(`
+  const [baseRows, locations, skills, skillAliases] = query(`
+    SELECT id AS vacancyId,
+           status,
+           pinned,
+           COALESCE(source_published_at, first_seen_at, created_at) AS ageAnchor
+    FROM vacancies
+    WHERE id BETWEEN ${start} AND ${end};
+
     SELECT vacancy_id AS vacancyId, kind AS namespace, key AS value
     FROM vacancy_location_facets
     WHERE vacancy_id BETWEEN ${start} AND ${end};
@@ -69,8 +78,20 @@ for (let start = 0; start <= metadata.maxVacancyId; start += pageSize) {
     INNER JOIN skill_aliases alias ON alias.skill_id = requirement.skill_id
     WHERE requirement.vacancy_id BETWEEN ${start} AND ${end};
   `);
+  const snapshotNow = Date.parse(metadata.snapshotAt);
+  const currentWindowMs = 30 * 24 * 60 * 60 * 1000;
+  for (const row of baseRows) {
+    addFacet(row.vacancyId, "vacancy-status", row.status);
+    if (row.status !== "active") continue;
+    const age = row.ageAnchor ? snapshotNow - Date.parse(`${row.ageAnchor}`.replace(" ", "T") + (/z|[+-]\d{2}:?\d{2}$/i.test(row.ageAnchor) ? "" : "Z")) : Number.POSITIVE_INFINITY;
+    const current = Boolean(row.pinned) || (Number.isFinite(age) && age >= 0 && age <= currentWindowMs);
+    addFacet(row.vacancyId, "market-freshness", current ? "current" : "long-running");
+  }
   for (const row of locations) addFacet(row.vacancyId, `location-${row.namespace}`, row.value);
-  for (const row of skills) addFacet(row.vacancyId, row.namespace, row.value);
+  for (const row of skills) {
+    addFacet(row.vacancyId, row.namespace, row.value);
+    addFacet(row.vacancyId, "skill-canonical", row.value);
+  }
   for (const row of skillAliases) addFacet(row.vacancyId, row.namespace, row.value);
   process.stdout.write(`\rExported facets through vacancy ${Math.min(end, metadata.maxVacancyId)}`);
 }

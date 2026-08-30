@@ -15,7 +15,7 @@ members = ["worker"]
 resolver = "3"
 
 [features]
-default = []
+default = ["graph"]
 graph = ["dep:weavatrix-graph"]
 
 [dependencies]

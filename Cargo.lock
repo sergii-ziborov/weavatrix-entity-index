@@ -713,11 +713,13 @@ dependencies = [
 name = "weavatrix-entity-index-worker"
 version = "0.1.0"
 dependencies = [
+ "bincode",
  "js-sys",
  "serde",
  "serde_json",
  "wasm-bindgen",
  "weavatrix-entity-index",
+ "weavatrix-graph",
  "worker",
 ]
 
