@@ -1,5 +1,7 @@
 # weavatrix-entity-index
 
+<img src="https://weavatrix.com/assets/weavatrix-mark.png" alt="Weavatrix" width="64" height="64">
+
 A compile-on-change typed entity index for Node, Bun, browser, and edge workloads.
 It is the retrieval layer between a transactional source of truth and graph/vector
 ranking: aliases resolve to numeric entities, facets compile to adaptive postings,
